@@ -56,6 +56,7 @@ class CScoreboard : public CComponent
 
 		CButtonContainer m_SpectateButton;
 		CButtonContainer m_ProfileButton;
+		CButtonContainer m_TrackCoordinatesButton;
 		CButtonContainer m_WhisperButton;
 		CButtonContainer m_VoteKickButton;
 		CButtonContainer m_ClipNameButton;
