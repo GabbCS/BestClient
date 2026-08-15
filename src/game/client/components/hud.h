@@ -81,6 +81,8 @@ class CHud : public CComponent
 	float m_aPlayerPrevPosition[2];
 	STextContainerIndex m_PlayerCheckpointTextContainerIndex;
 	int m_PlayerPrevCheckpoint = -1;
+	int m_TrackedPositionClientId = -1;
+	char m_aTrackedPositionPlayerName[MAX_NAME_LENGTH] = {};
 
 	void RenderCursor();
 
@@ -137,6 +139,7 @@ class CHud : public CComponent
 		bool m_ShowDummyPos = false;
 		bool m_ShowDummySpeed = false;
 		bool m_ShowDummyAngle = false;
+		bool m_IsTrackedPlayerInfo = false;
 		int m_Checkpoint = -1;
 		CMovementInformation m_Info;
 		CMovementInformation m_DummyInfo;
@@ -224,6 +227,9 @@ public:
 	void OnRender() override;
 	void OnInit() override;
 	void OnNewSnapshot() override;
+
+	void ToggleTrackedPositionPlayer(int ClientId);
+	bool IsTrackingPositionPlayer(int ClientId) const;
 
 	// DDRace
 
