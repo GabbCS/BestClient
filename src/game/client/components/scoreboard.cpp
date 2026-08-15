@@ -183,8 +183,8 @@ float CScoreboard::GetPopupHeight(int ClientId, bool IsLocal, bool IsSpectating)
 
 	if(!IsLocal)
 	{
-		// Profile, whisper, vote kick, clip name, swap, copy skin.
-		Height += (ItemSpacing * 2.0f + ButtonSize) * 6.0f;
+		// Profile, coordinate tracking, whisper, vote kick, clip name, swap, copy skin.
+		Height += (ItemSpacing * 2.0f + ButtonSize) * 7.0f;
 		// Voice mute and voice volume slider.
 		Height += (ItemSpacing * 2.0f + ButtonSize) * 2.0f;
 		// War list quick actions: enemy/team/helper.
@@ -1604,6 +1604,17 @@ CUi::EPopupMenuFunctionResult CScoreboard::CScoreboardPopupContext::Render(void 
 				str_format(aCommunityLink, sizeof(aCommunityLink), "https://ddnet.org/players/%s", aEncodedName);
 
 			pScoreboard->Client()->ViewLink(aCommunityLink);
+		}
+
+		View.HSplitTop(ItemSpacing * 2, nullptr, &View);
+		View.HSplitTop(ButtonSize, &Container, &View);
+		const bool IsTrackingCoordinates = pScoreboard->GameClient()->m_Hud.IsTrackingPositionPlayer(pPopupContext->m_ClientId);
+		if(pUi->DoButton_PopupMenu(&pPopupContext->m_TrackCoordinatesButton,
+				IsTrackingCoordinates ? Localize("Stop tracking coordinates") : Localize("Track coordinates"),
+				&Container, FontSize, TEXTALIGN_MC))
+		{
+			pScoreboard->GameClient()->m_Hud.ToggleTrackedPositionPlayer(pPopupContext->m_ClientId);
+			return CUi::POPUP_CLOSE_CURRENT;
 		}
 
 		View.HSplitTop(ItemSpacing * 2, nullptr, &View);
