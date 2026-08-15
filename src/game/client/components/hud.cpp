@@ -704,8 +704,36 @@ void CHud::OnReset()
 	m_KeystrokesWheelUpEndTime = 0;
 	m_KeystrokesWheelDownEndTime = 0;
 	m_PlayerBelowIndicatorPhase = 0.0f;
+	m_TrackedPositionClientId = -1;
+	m_aTrackedPositionPlayerName[0] = '\0';
 
 	ResetHudContainers();
+}
+
+bool CHud::IsTrackingPositionPlayer(int ClientId) const
+{
+	return ClientId >= 0 && ClientId < MAX_CLIENTS &&
+		m_TrackedPositionClientId == ClientId &&
+		GameClient()->m_aClients[ClientId].m_Active &&
+		str_comp(GameClient()->m_aClients[ClientId].m_aName, m_aTrackedPositionPlayerName) == 0;
+}
+
+void CHud::ToggleTrackedPositionPlayer(int ClientId)
+{
+	if(IsTrackingPositionPlayer(ClientId))
+	{
+		m_TrackedPositionClientId = -1;
+		m_aTrackedPositionPlayerName[0] = '\0';
+		return;
+	}
+
+	if(ClientId < 0 || ClientId >= MAX_CLIENTS || !GameClient()->m_aClients[ClientId].m_Active)
+		return;
+
+	m_TrackedPositionClientId = ClientId;
+	str_copy(m_aTrackedPositionPlayerName, GameClient()->m_aClients[ClientId].m_aName);
+	g_Config.m_ClShowhudPlayerPosition = 1;
+	HudLayout::SetEnabled(HudLayout::MODULE_MOVEMENT_INFO, true);
 }
 
 void CHud::OnInit()
@@ -2948,7 +2976,15 @@ bool CHud::GetMovementInformationState(SMovementInformationState &State, bool Fo
 	}
 	State.m_Checkpoint = ForcePreview && !State.m_HasValidClientId ? 1 : GetCheckpointId();
 
-	if(Client()->DummyConnected())
+	if(IsTrackingPositionPlayer(m_TrackedPositionClientId) &&
+		GameClient()->m_Snap.m_aCharacters[m_TrackedPositionClientId].m_Active)
+	{
+		const int Conn = m_TrackedPositionClientId == GameClient()->m_aLocalIds[1] ? 1 : g_Config.m_ClDummy;
+		State.m_DummyInfo = GetMovementInformation(m_TrackedPositionClientId, Conn);
+		State.m_HasDummyInfo = true;
+		State.m_IsTrackedPlayerInfo = true;
+	}
+	else if(Client()->DummyConnected())
 	{
 		int DummyClientId = -1;
 		if(GameClient()->m_Snap.m_SpecInfo.m_Active)
@@ -2973,9 +3009,9 @@ bool CHud::GetMovementInformationState(SMovementInformationState &State, bool Fo
 		}
 	}
 
-	State.m_ShowDummyPos = State.m_HasDummyInfo && State.m_ShowPosition && g_Config.m_TcShowhudDummyPosition;
-	State.m_ShowDummySpeed = State.m_HasDummyInfo && State.m_ShowSpeed && g_Config.m_TcShowhudDummySpeed;
-	State.m_ShowDummyAngle = State.m_HasDummyInfo && State.m_ShowAngle && g_Config.m_TcShowhudDummyAngle;
+	State.m_ShowDummyPos = State.m_HasDummyInfo && State.m_ShowPosition && (State.m_IsTrackedPlayerInfo || g_Config.m_TcShowhudDummyPosition);
+	State.m_ShowDummySpeed = State.m_HasDummyInfo && !State.m_IsTrackedPlayerInfo && State.m_ShowSpeed && g_Config.m_TcShowhudDummySpeed;
+	State.m_ShowDummyAngle = State.m_HasDummyInfo && !State.m_IsTrackedPlayerInfo && State.m_ShowAngle && g_Config.m_TcShowhudDummyAngle;
 
 	return State.m_ShowPosition || State.m_ShowCheckpoint || State.m_ShowSpeed || State.m_ShowAngle || ForcePreview;
 }
@@ -3275,7 +3311,7 @@ void CHud::RenderMovementInformation(bool ForcePreview)
 		{
 			char aBuf[32];
 
-			TextRender()->Text(LeftX, y, Fontsize, "DX:", -1.0f);
+			TextRender()->Text(LeftX, y, Fontsize, State.m_IsTrackedPlayerInfo ? "PX:" : "DX:", -1.0f);
 			str_format(aBuf, sizeof(aBuf), "%.2f", State.m_DummyInfo.m_Pos.x);
 
 			ColorRGBA DummyTextColor = TextRender()->DefaultTextColor();
@@ -3287,7 +3323,7 @@ void CHud::RenderMovementInformation(bool ForcePreview)
 			TextRender()->TextColor(1.0f, 1.0f, 1.0f, 1.0f);
 			y += LineHeight;
 
-			TextRender()->Text(LeftX, y, Fontsize, "DY:", -1.0f);
+			TextRender()->Text(LeftX, y, Fontsize, State.m_IsTrackedPlayerInfo ? "PY:" : "DY:", -1.0f);
 			str_format(aBuf, sizeof(aBuf), "%.2f", State.m_DummyInfo.m_Pos.y);
 			TextRender()->Text(RightX - TextRender()->TextWidth(Fontsize, aBuf), y, Fontsize, aBuf, -1.0f);
 			y += LineHeight;
